@@ -102,6 +102,20 @@ class XMLComponent:
         return value_str.strip().lower() in ['true', 'yes', '1']
 
 
+def child_components(element: Element) -> List['XMLComponent']:
+    """The components directly inside `element`'s own `<subcomponents>`.
+
+    Direct children only. `findall('.//subcomponents/*')` is a *recursive*
+    search, so a stage reports the fin set mounted on its body tube as its own
+    child as well -- the same component twice, at two different depths, and a
+    consumer that walks the tree imports it twice.
+    """
+    holder = element.find('subcomponents')
+    if holder is None:
+        return []
+    return [component_factory(child) for child in holder]
+
+
 @register_component('subcomponent')
 class Subcomponent(XMLComponent):
     """"
@@ -119,9 +133,7 @@ class Subcomponent(XMLComponent):
 
     def __init__(self, element: Element):
         super().__init__(element)
-        self.subcomponents: List[XMLComponent] = [
-            component_factory(e) for e in self.findall('.//subcomponents/*')
-        ]
+        self.subcomponents: List[XMLComponent] = child_components(element)
 
 
 @register_component('bulkhead')
